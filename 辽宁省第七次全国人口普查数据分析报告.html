@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>辽宁省第七次全国人口普查数据分析报告</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --primary: #1a3a5c;
+            --primary-light: #2c5f8a;
+            --accent: #d4543a;
+            --accent-light: #e87856;
+            --bg: #f5f7fa;
+            --card-bg: #ffffff;
+            --text: #2c3e50;
+            --text-light: #6c7a89;
+            --border: #e1e8ed;
+            --green: #27ae60;
+            --orange: #f39c12;
+            --purple: #8e44ad;
+            --teal: #16a085;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.7;
+        }
+
+        /* ===== Header ===== */
+        .report-header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            padding: 48px 24px 40px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .report-header::before {
+            content: "";
+            position: absolute;
+            top: -50%;
+            right: -10%;
+            width: 400px;
+            height: 400px;
+            background: rgba(255,255,255,0.04);
+            border-radius: 50%;
+        }
+        .report-header::after {
+            content: "";
+            position: absolute;
+            bottom: -30%;
+            left: -5%;
+            width: 250px;
+            height: 250px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 50%;
+        }
+        .header-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+            display: inline-block;
+        }
+        .report-header h1 {
+            font-size: 30px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            position: relative;
+            z-index: 1;
+        }
+        .report-header .subtitle {
+            font-size: 15px;
+            opacity: 0.85;
+            position: relative;
+            z-index: 1;
+        }
+        .report-header .meta {
+            margin-top: 16px;
+            font-size: 13px;
+            opacity: 0.75;
+            position: relative;
+            z-index: 1;
+        }
+
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 32px 20px 60px;
+        }
+
+        /* ===== Key Stats Grid ===== */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 36px;
+        }
+        .stat-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px 16px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            border: 1px solid var(--border);
+            transition: transform 0.2s;
+        }
+        .stat-card:hover { transform: translateY(-3px); }
+        .stat-card .icon {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+        .stat-card .value {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        .stat-card .label {
+            font-size: 12px;
+            color: var(--text-light);
+            margin-top: 4px;
+        }
+        .stat-card .sub {
+            font-size: 11px;
+            color: var(--accent);
+            margin-top: 4px;
+        }
+        .stat-card .sub.green { color: var(--green); }
+        .stat-card .sub.red { color: var(--accent); }
+
+        /* ===== Section ===== */
+        .section {
+            background: var(--card-bg);
+            border-radius: 14px;
+            padding: 28px 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            border: 1px solid var(--border);
+        }
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            padding-bottom: 14px;
+            border-bottom: 2px solid var(--border);
+        }
+        .section-header .sec-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+        .section-header h2 {
+            font-size: 19px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        .section-header .tag {
+            margin-left: auto;
+            font-size: 11px;
+            padding: 3px 10px;
+            border-radius: 20px;
+            background: #eef4fa;
+            color: var(--primary-light);
+        }
+
+        .chart-wrapper {
+            position: relative;
+            width: 100%;
+        }
+        .chart-wrapper.half {
+            display: inline-block;
+            width: 48%;
+            vertical-align: top;
+        }
+        .chart-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .chart-row > * { flex: 1; min-width: 280px; }
+
+        .chart-caption {
+            text-align: center;
+            font-size: 12px;
+            color: var(--text-light);
+            margin-top: 8px;
+        }
+
+        /* ===== Data Table ===== */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            margin-top: 12px;
+        }
+        .data-table th {
+            background: #f0f4f8;
+            padding: 10px 12px;
+            text-align: left;
+            font-weight: 600;
+            color: var(--primary);
+            border-bottom: 2px solid var(--border);
+        }
+        .data-table td {
+            padding: 9px 12px;
+            border-bottom: 1px solid var(--border);
+        }
+        .data-table tr:hover td { background: #f8fafd; }
+        .data-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+        .data-table .up { color: var(--accent); font-weight: 600; }
+        .data-table .down { color: var(--green); font-weight: 600; }
+
+        /* ===== Analysis Box ===== */
+        .analysis-box {
+            background: linear-gradient(135deg, #f0f4fa 0%, #e8eef5 100%);
+            border-left: 4px solid var(--primary-light);
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin-top: 16px;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+        .analysis-box strong { color: var(--primary); }
+        .analysis-box .highlight { color: var(--accent); font-weight: 600; }
+
+        /* ===== Insight Cards ===== */
+        .insight-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-top: 16px;
+        }
+        .insight-card {
+            background: #f8fafd;
+            border-radius: 10px;
+            padding: 18px 16px;
+            border: 1px solid var(--border);
+            text-align: center;
+        }
+        .insight-card .ic-icon { font-size: 26px; margin-bottom: 8px; }
+        .insight-card .ic-title { font-size: 13px; font-weight: 600; color: var(--primary); margin-bottom: 6px; }
+        .insight-card .ic-desc { font-size: 12px; color: var(--text-light); line-height: 1.6; }
+
+        /* ===== Badge ===== */
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .badge-red { background: #fde8e4; color: #c0392b; }
+        .badge-green { background: #e0f0e8; color: #27ae60; }
+        .badge-blue { background: #e0ecf7; color: #2c7fb8; }
+        .badge-orange { background: #fdf3e0; color: #e67e22; }
+
+        /* ===== Summary ===== */
+        .summary-section {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            border-radius: 14px;
+            padding: 32px 24px;
+            margin-bottom: 24px;
+            text-align: center;
+        }
+        .summary-section h2 { font-size: 22px; margin-bottom: 16px; }
+        .summary-section p { font-size: 14px; opacity: 0.9; max-width: 700px; margin: 0 auto; line-height: 2; }
+
+        .footer {
+            text-align: center;
+            padding: 24px;
+            font-size: 12px;
+            color: var(--text-light);
+            border-top: 1px solid var(--border);
+        }
+
+        @media (max-width: 700px) {
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .insight-grid { grid-template-columns: 1fr; }
+            .report-header h1 { font-size: 22px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ===== Header ===== -->
+<div class="report-header">
+    <div class="header-icon">📊</div>
+    <h1>辽宁省第七次全国人口普查数据分析报告</h1>
+    <div class="subtitle">基于辽宁省统计局2021年5月30日发布的人口普查公报</div>
+    <div class="meta">标准时点：2020年11月1日零时 ｜ 数据来源：辽宁省统计局</div>
+</div>
+
+<div class="container">
+
+    <!-- ===== Key Stats ===== -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="icon">👥</div>
+            <div class="value">4,259万</div>
+            <div class="label">全省总人口</div>
+            <div class="sub red">▼ 2.64%（较2010年）</div>
+        </div>
+        <div class="stat-card">
+            <div class="icon">🏠</div>
+            <div class="value">2.29人</div>
+            <div class="label">户均人口</div>
+            <div class="sub red">▼ 0.49人</div>
+        </div>
+        <div class="stat-card">
+            <div class="icon">🏙️</div>
+            <div class="value">72.14%</div>
+            <div class="label">城镇化率</div>
+            <div class="sub green">▲ 10.04个百分点</div>
+        </div>
+        <div class="stat-card">
+            <div class="icon">👴</div>
+            <div class="value">25.72%</div>
+            <div class="label">60岁及以上占比</div>
+            <div class="sub red">▲ 10.29个百分点</div>
+        </div>
+    </div>
+
+    <!-- ===== Section 1: 总人口与人口增长 ===== -->
+    <div class="section">
+        <div class="section-header">
+            <div class="sec-icon" style="background:#e0ecf7;">📈</div>
+            <h2>一、总人口与人口增长</h2>
+            <span class="tag">第一号公报</span>
+        </div>
+        <div class="chart-row">
+            <div class="chart-wrapper" style="height:280px;">
+                <canvas id="chartPopulation"></canvas>
+                <div class="chart-caption">图1-1　辽宁省总人口变化（2010年 vs 2020年）</div>
+            </div>
+            <div class="chart-wrapper" style="height:280px;">
+                <canvas id="chartHousehold"></canvas>
+                <div class="chart-caption">图1-2　家庭户与集体户人口分布</div>
+            </div>
+        </div>
+        <table class="data-table">
+            <thead>
+                <tr><th>指标</th><th>2020年</th><th>2010年</th><th>变化</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>全省总人口</td><td class="num">42,591,407</td><td class="num">43,746,323</td><td class="num down">-1,154,916 (-2.64%)</td></tr>
+                <tr><td>年平均增长率</td><td class="num">-0.27%</td><td class="num">—</td><td class="num">—</td></tr>
+                <tr><td>家庭户数</td><td class="num">17,467,111</td><td class="num">—</td><td class="num">—</td></tr>
+                <tr><td>集体户数</td><td class="num">701,282</td><td class="num">—</td><td class="num">—</td></tr>
+                <tr><td>平均家庭户人口</td><td class="num">2.29人</td><td class="num">2.78人</td><td class="num down">-0.49人</td></tr>
+            </tbody>
+        </table>
+        <div class="analysis-box">
+            <strong>分析：</strong>辽宁省十年间人口减少约115.5万，年均减少0.27%，呈现明显的人口收缩态势。家庭户均规模从2.78人降至2.29人，<span class="highlight">降幅达17.6%</span>，反映出家庭小型化趋势加剧，独居和少子家庭增多。
+        </div>
+    </div>
+
+    <!-- ===== Section 2: 民族构成 ===== -->
+    <div class="section">
+        <div class="section-header">
+            <div class="sec-icon" style="background:#fdf3e0;">🌍</div>
+            <h2>二、民族人口构成</h2>
+            <span class="tag">第一号公报</span>
+        </div>
+        <div class="chart-row">
+            <div class="chart-wrapper" style="height:260px;">
+                <canvas id="chartEthnic"></canvas>
+                <div class="chart-caption">图2-1　民族人口构成（2020年）</div>
+            </div>
+            <div class="chart-wrapper" style="height:260px;">
+                <canvas id="chartEthnicChange"></canvas>
+                <div class="chart-caption">图2-2　汉族与少数民族人口变化（2010→2020）</div>
+            </div>
+        </div>
+        <div class="analysis-box">
+            <strong>分析：</strong>汉族人口3616.96万（84.92%），少数民族人口642.18万（15.08%）。汉族人口减少93.36万，少数民族减少22.13万，但汉族比重微升0.11个百分点，说明<span class="highlight">少数民族人口减少幅度相对更大</span>。
+        </div>
+    </div>
+
+    <!-- ===== Section 3: 地区分布 ===== -->
+    <div class="section">
+        <div class="section-header">
+            <div class="sec-icon" style="background:#e0f0e8;">🗺️</div>
+            <h2>三、地区人口分布</h2>
+            <span class="tag">第二号公报</span>
+        </div>
+        <div class="chart-wrapper" style="height:300px;">
+            <canvas id="chartRegional"></canvas>
+            <div class="chart-caption">图3-1　全省15个地区人口规模分布</div>
+        </div>
+        <div class="insight-grid">
+            <div class="insight-card">
+                <div class="ic-icon">🏙️</div>
+                <div class="ic-title">沈阳+大连</div>
+                <div class="ic-desc">两地人口占全省38.69%，是仅有的人口增长城市</div>
+            </div>
+            <div class="insight-card">
+                <div class="ic-icon">📍</div>
+                <div class="ic-title">超500万地区</div>
+                <div class="ic-desc">2个地区（沈阳、大连），人口高度集中</div>
+            </div>
+            <div class="insight-card">
+                <div class="ic-icon">📉</div>
+                <div class="ic-title">人口收缩</div>
+                <div class="ic-desc">14个地市中仅沈阳、大连人口增加，其余12市均减少</div>
+            </div>
+        </div>
+        <div class="analysis-box">
+            <strong>分析：</strong>辽宁省人口呈现显著的<span class="highlight">"双核集聚"效应</span>——沈阳和大连两大城市吸纳了全省近四成人口，且是十年间唯一保持人口正增长的地区。其余12个地市人口均呈流出态势，反映出省内人口向中心城市集聚的强烈趋势。
+        </div>
+    </div>
+
+    <!-- ===== Section 4: 性别构成 ===== -->
+    <div class="section">
+        <div class="section-header">
+            <div class="sec-icon" style="background:#fde8e4;">⚧</div>
+            <h2>四、人口性别构成</h2>
+            <span class="tag">第三号公报</span>
+        </div>
+        <div class="chart-row">
+            <div class="chart-wrapper" style="height:260px;">
+                <canvas id="chartGender"></canvas>
+                <div class="chart-caption">图4-1　男女人口构成（2020年）</div>
+            </div>
+            <div class="chart-wrapper" style="height:260px;">
+                <canvas id="chartGenderRatio"></canvas>
+                <div class="chart-caption">图4-2　总人口性别比变化（2010 vs 2020）</div>
+            </div>
+        </div>
+        <table class="data-table">
+            <thead>
+                <tr><th>指标</th><th>2020年</th><th>2010年</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>男性人口</td><td class="num">21,263,529 (49.92%)</td><td class="num">—</td></tr>
+                <tr><td>女性人口</td><td class="num">21,327,878 (50.08%)</td><td class="num">—</td></tr>
+                <tr><td>性别比（女=100）</td><td class="num">99.70</td><td class="num">102.54</td></tr>
+                <tr><td>性别比低于100的地区</td><td class="num">9个</td><td class="num">—</td></tr>
+                <tr><td>性别比高于100的地区</td><td class="num">6个</td><td class="num">—</td></tr>
+            </tbody>
+        </table>
+        <div class="analysis-box">
+            <strong>分析：</strong>辽宁省是<span class="highlight">全国罕见的"女多男少"省份</span>，性别比从2010年的102.54降至99.70，低于全国平均水平。女性比男性多6.43万，9个地区性别比低于100。这可能与男性劳动年龄人口外流、女性预期寿命较长等因素有关。
+        </div>
+    </div>
+
+    <!-- ===== Section 5: 年龄构成 ===== -->
+    <div class="section">
+        <div class="section-header">
+            <div class="sec-icon" style="background:#f5eef8;">🎂</div>
+            <h2>五、人口年龄构成</h2>
+            <span class="tag">第四号公报</span>
+        </div>
+        <div class="chart-row">
+            <div class="chart-wrapper" style="height:280px;">
+                <canvas id="chartAge"></canvas>
+                <div class="chart-caption">图5-1　各年龄组人口占比（2020年）</div>
+            </div>
+            <div class="chart-wrapper" style="height:280px;">
+                <canvas id="chartAgeChange"></canvas>
+                <div class="chart-caption">图5-2　各年龄组比重变化（2010→2020，百分点）</div>
+            </div>
+        </div>
+        <table class="data-table">
+            <thead>
+                <tr><th>年龄组</th><th>人口（人）</th><th>占比</th><th>较2010年变化</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>0-14岁</td><td class="num">4,737,939</td><td class="num">11.12%</td><td class="num down">-0.30pp</td></tr>
+                <tr><td>15-59岁</td><td class="num">26,899,001</td><td class="num">63.16%</td><td class="num down">-9.99pp</td></tr>
+                <tr><td>60岁及以上</td><td class="num">10,954,467</td><td class="num">25.72%</td><td class="num up">+10.29pp</td></tr>
+                <tr><td>其中：65岁及以上</td><td class="num">7,417,481</td><td class="num">17.42%</td><td class="num up">+7.11pp</td></tr>
+            </tbody>
+        </table>
+        <div class="insight-grid">
+            <div class="insight-card">
+                <div class="ic-icon">👵</div>
+                <div class="ic-title">深度老龄化</div>
+                <div class="ic-desc">60岁以上占25.72%，超过1/4人口为老年人</div>
+            </div>
+            <div class="insight-card">
+                <div class="ic-icon">💼</div>
+                <div class="ic-title">劳动人口收缩</div>
+                <div class="ic-desc">15-59岁人口比重骤降近10个百分点</div>
+            </div>
+            <div class="insight-card">
+                <div class="ic-icon">👶</div>
+                <div class="ic-title">少子化持续</div>
+                <div class="ic-desc">0-14岁人口仅占11.12%，低于全国平均</div>
+            </div>
+        </div>
+        <div class="analysis-box">
+            <strong>分析：</strong>辽宁省人口老龄化程度<span class="highlight">全国领先</span>。60岁以上人口比重高达25.72%，十年间暴增10.29个百分点；而劳动年龄人口（15-59岁）比重锐减近10个百分点。2个地区65岁以上人口占比甚至超过20%。少子化+老龄化+劳动人口萎缩"三碰头"，对养老保障和劳动力供给构成严峻挑战。
+        </div>
+    </div>
+
+    <!-- ===== Section 6: 受教育程度 ===== -->
+    <div class="section">
+        <div class="section-header">
+            <div class="sec-icon" style="background:#e8f5e9;">🎓</div>
+            <h2>六、人口受教育情况</h2>
+            <span class="tag">第五号公报</span>
+        </div>
+        <div class="chart-row">
+            <div class="chart-wrapper" style="height:260px;">
+                <canvas id="chartEducation"></canvas>
+                <div class="chart-caption">图6-1　各受教育程度人口数量（2020年）</div>
+            </div>
+            <div class="chart-wrapper" style="height:260px;">
+                <canvas id="chartEducationPer100k"></canvas>
+                <div class="chart-caption">图6-2　每10万人中各受教育程度人口变化</div>
+            </div>
+        </div>
+        <table class="data-table">
+            <thead>
+                <tr><th>受教育程度</th><th>人口（人）</th><th>每10万人(2020)</th><th>每10万人(2010)</th><th>变化</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>大学（大专以上）</td><td class="num">7,758,336</td><td class="num">18,216</td><td class="num">11,965</td><td class="num up">+6,251</td></tr>
+                <tr><td>高中（含中专）</td><td class="num">6,248,324</td><td class="num">14,670</td><td class="num">14,788</td><td class="num down">-118</td></tr>
+                <tr><td>初中</td><td class="num">18,228,529</td><td class="num">42,799</td><td class="num">45,328</td><td class="num down">-2,529</td></tr>
+                <tr><td>小学</td><td class="num">8,044,767</td><td class="num">18,888</td><td class="num">21,407</td><td class="num down">-2,519</td></tr>
+            </tbody>
+        </table>
+        <div class="chart-wrapper" style="height:220px; margin-top:20px;">
+            <canvas id="chartEducationYears"></canvas>
+            <div class="chart-caption">图6-3　15岁及以上人口平均受教育年限变化</div>
+        </div>
+        <div class="analysis-box">
+            <strong>分析：</strong>辽宁省教育水平显著提升。大学文化程度人口十年间<span class="highlight">增长52.3%</span>，每10万人中大学生从11,965人增至18,216人；平均受教育年限从9.67年提高至10.34年；文盲率从1.93%降至0.90%，下降超过一半。初中和小学人口比重下降，反映出<span class="highlight">教育层次结构性上移</span>——低学历群体在缩减，高学历群体在扩大。
+        </div>
+    </div>
+
+    <!-- ===== Section 7: 城乡与流动 ===== -->
+    <div class="section">
+        <div class="section-header">
+            <div class="sec-icon" style="background:#e0f7fa;">🚶</div>
+            <h2>七、城乡人口与流动人口</h2>
+            <span class="tag">第六号公报</span>
+        </div>
+        <div class="chart-row">
+            <div class="chart-wrapper" style="height:260px;">
+                <canvas id="chartUrbanRural"></canvas>
+                <div class="chart-caption">图7-1　城乡人口分布（2020年）</div>
+            </div>
+            <div class="chart-wrapper" style="height:260px;">
+                <canvas id="chartMigration"></canvas>
+                <div class="chart-caption">图7-2　流动人口构成（2020年）</div>
+            </div>
+        </div>
+        <table class="data-table">
+            <thead>
+                <tr><th>指标</th><th>2020年</th><th>较2010年变化</th><th>增长率</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>城镇人口</td><td class="num">30,725,976</td><td class="num up">+3,558,048</td><td class="num">+13.1%</td></tr>
+                <tr><td>乡村人口</td><td class="num">11,865,431</td><td class="num down">-4,712,964</td><td class="num">-28.4%</td></tr>
+                <tr><td>城镇化率</td><td class="num">72.14%</td><td class="num up">+10.04pp</td><td class="num">—</td></tr>
+                <tr><td>人户分离人口</td><td class="num">15,670,121</td><td class="num up">+6,360,063</td><td class="num">+68.31%</td></tr>
+                <tr><td>市辖区内人户分离</td><td class="num">5,676,890</td><td class="num up">+2,699,462</td><td class="num">+90.66%</td></tr>
+                <tr><td>流动人口</td><td class="num">9,993,231</td><td class="num up">+3,660,601</td><td class="num">+57.81%</td></tr>
+                <tr><td>　省外流入</td><td class="num">2,847,308</td><td class="num">—</td><td class="num">—</td></tr>
+                <tr><td>　省内流动</td><td class="num">7,145,923</td><td class="num">—</td><td class="num">—</td></tr>
+            </tbody>
+        </table>
+        <div class="analysis-box">
+            <strong>分析：</strong>辽宁省城镇化进程加速推进，城镇化率十年提升10.04个百分点至72.14%，城镇人口净增355.8万，乡村人口锐减471.3万。流动人口总量接近千万，十年增长57.81%，其中<span class="highlight">市辖区内人户分离暴增90.66%</span>，说明城市内部人口流动活跃。流动人口以省内流动为主（714.6万），省外流入284.7万，辽宁对省外人口仍有一定吸引力。
+        </div>
+    </div>
+
+    <!-- ===== Summary ===== -->
+    <div class="summary-section">
+        <h2>📋 核心发现与趋势总结</h2>
+        <p>
+            辽宁省第七次人口普查揭示了五大关键趋势：<br>
+            ❶ <strong>人口总量收缩</strong>——十年减少115.5万，年均负增长0.27%；<br>
+            ❷ <strong>深度老龄化</strong>——60岁以上占25.72%，全国领先，劳动人口锐减10个百分点；<br>
+            ❸ <strong>双核集聚</strong>——沈阳、大连吸纳全省近四成人口，虹吸效应显著；<br>
+            ❹ <strong>教育提升</strong>——大学人口增52%，文盲率减半，教育结构优化；<br>
+            ❺ <strong>城镇化加速</strong>——城镇化率突破72%，人口流动空前活跃。<br>
+            总体而言，辽宁省面临人口收缩、老龄化加深与少子化并存的结构性挑战，同时教育水平和城镇化质量在持续改善。
+        </p>
+    </div>
+
+    <div class="footer">
+        <p>数据来源：辽宁省统计局、辽宁省第七次全国人口普查领导小组办公室（2021年5月30日）</p>
+        <p>标准时点：2020年11月1日零时 ｜ 全省人口含14个地级市及沈抚示范区</p>
+    </div>
+
+</div>
+
+<script>
+// ===== Chart Defaults =====
+Chart.defaults.font.family = '"PingFang SC", "Microsoft YaHei", sans-serif';
+Chart.defaults.font.size = 12;
+Chart.defaults.color = '#6c7a89';
+Chart.defaults.plugins.legend.position = 'bottom';
+
+const palette = {
+    primary: '#2c5f8a', accent: '#d4543a', green: '#27ae60', orange: '#f39c12',
+    purple: '#8e44ad', teal: '#16a085', blue: '#3498db', red: '#e74c3c',
+    lightBlue: '#5dade2', lightRed: '#ec7063', lightGreen: '#58d68d',
+    lightOrange: '#f5b041', lightPurple: '#bb8fce', lightTeal: '#48c9b0'
+};
+
+// ===== Chart 1-1: Population Change =====
+new Chart(document.getElementById('chartPopulation'), {
+    type: 'bar',
+    data: {
+        labels: ['2010年（第六次普查）', '2020年（第七次普查）'],
+        datasets: [{
+            label: '全省人口',
+            data: [43746323, 42591407],
+            backgroundColor: [palette.lightBlue, palette.accent],
+            borderRadius: 6,
+            barPercentage: 0.5
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: c => c.parsed.y.toLocaleString() + ' 人' } }
+        },
+        scales: {
+            y: { ticks: { callback: v => (v/10000).toFixed(0) + '万' }, grid: { color: '#eee' } },
+            x: { grid: { display: false } }
+        }
+    }
+});
+
+// ===== Chart 1-2: Household =====
+new Chart(document.getElementById('chartHousehold'), {
+    type: 'doughnut',
+    data: {
+        labels: ['家庭户人口', '集体户人口'],
+        datasets: [{
+            data: [39914651, 2676756],
+            backgroundColor: [palette.primary, palette.orange],
+            borderWidth: 0
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+            legend: { position: 'bottom' },
+            tooltip: { callbacks: { label: c => c.label + ': ' + c.parsed.toLocaleString() + ' 人' } }
+        }
+    }
+});
+
+// ===== Chart 2-1: Ethnic =====
+new Chart(document.getElementById('chartEthnic'), {
+    type: 'doughnut',
+    data: {
+        labels: ['汉族', '少数民族'],
+        datasets: [{
+            data: [36169617, 6421790],
+            backgroundColor: [palette.primary, palette.orange],
+            borderWidth: 0
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+            legend: { position: 'bottom' },
+            tooltip: { callbacks: { label: c => c.label + ': ' + c.parsed.toLocaleString() + ' 人 (' + (c.parsed/42591407*100).toFixed(2) + '%)' } }
+        }
+    }
+});
+
+// ===== Chart 2-2: Ethnic Change =====
+new Chart(document.getElementById('chartEthnicChange'), {
+    type: 'bar',
+    data: {
+        labels: ['汉族', '少数民族'],
+        datasets: [{
+            label: '人口减少量',
+            data: [933557, 221359],
+            backgroundColor: [palette.lightRed, palette.lightOrange],
+            borderRadius: 6
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        indexAxis: 'y',
+        plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: c => '减少 ' + c.parsed.x.toLocaleString() + ' 人' } }
+        },
+        scales: {
+            x: { ticks: { callback: v => (v/10000).toFixed(1) + '万' }, grid: { color: '#eee' } },
+            y: { grid: { display: false } }
+        }
+    }
+});
+
+// ===== Chart 3-1: Regional =====
+new Chart(document.getElementById('chartRegional'), {
+    type: 'bar',
+    data: {
+        labels: ['>500万人', '300-500万人', '200-300万人', '<200万人'],
+        datasets: [{
+            label: '地区数量',
+            data: [2, 1, 6, 6],
+            backgroundColor: [palette.accent, palette.orange, palette.lightBlue, palette.lightGreen],
+            borderRadius: 6,
+            barPercentage: 0.6
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: c => c.parsed.y + ' 个地区' } }
+        },
+        scales: {
+            y: { beginAtZero: true, ticks: { stepSize: 2 }, grid: { color: '#eee' } },
+            x: { grid: { display: false } }
+        }
+    }
+});
+
+// ===== Chart 4-1: Gender =====
+new Chart(document.getElementById('chartGender'), {
+    type: 'doughnut',
+    data: {
+        labels: ['男性 21,263,529人 (49.92%)', '女性 21,327,878人 (50.08%)'],
+        datasets: [{
+            data: [21263529, 21327878],
+            backgroundColor: [palette.lightBlue, palette.lightRed],
+            borderWidth: 0
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        cutout: '60%',
+        plugins: { legend: { position: 'bottom' } }
+    }
+});
+
+// ===== Chart 4-2: Gender Ratio =====
+new Chart(document.getElementById('chartGenderRatio'), {
+    type: 'bar',
+    data: {
+        labels: ['2010年', '2020年'],
+        datasets: [{
+            label: '性别比（女=100）',
+            data: [102.54, 99.70],
+            backgroundColor: [palette.lightBlue, palette.accent],
+            borderRadius: 6,
+            barPercentage: 0.5
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+            y: { beginAtZero: false, min: 95, max: 106, grid: { color: '#eee' } },
+            x: { grid: { display: false } }
+        }
+    }
+});
+
+// ===== Chart 5-1: Age Composition =====
+new Chart(document.getElementById('chartAge'), {
+    type: 'doughnut',
+    data: {
+        labels: ['0-14岁 (11.12%)', '15-59岁 (63.16%)', '60岁及以上 (25.72%)'],
+        datasets: [{
+            data: [4737939, 26899001, 10954467],
+            backgroundColor: [palette.lightGreen, palette.lightBlue, palette.lightRed],
+            borderWidth: 0
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        cutout: '55%',
+        plugins: { legend: { position: 'bottom' } }
+    }
+});
+
+// ===== Chart 5-2: Age Change =====
+new Chart(document.getElementById('chartAgeChange'), {
+    type: 'bar',
+    data: {
+        labels: ['0-14岁', '15-59岁', '60岁及以上', '65岁及以上'],
+        datasets: [{
+            label: '比重变化（百分点）',
+            data: [-0.30, -9.99, 10.29, 7.11],
+            backgroundColor: [palette.lightGreen, palette.lightBlue, palette.lightRed, palette.lightOrange],
+            borderRadius: 6
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+            y: { ticks: { callback: v => v + 'pp' }, grid: { color: '#eee' } },
+            x: { grid: { display: false } }
+        }
+    }
+});
+
+// ===== Chart 6-1: Education Population =====
+new Chart(document.getElementById('chartEducation'), {
+    type: 'bar',
+    data: {
+        labels: ['大学（大专以上）', '高中（含中专）', '初中', '小学'],
+        datasets: [{
+            label: '人口',
+            data: [7758336, 6248324, 18228529, 8044767],
+            backgroundColor: [palette.primary, palette.teal, palette.orange, palette.purple],
+            borderRadius: 6
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: c => c.parsed.y.toLocaleString() + ' 人' } }
+        },
+        scales: {
+            y: { ticks: { callback: v => (v/10000).toFixed(0) + '万' }, grid: { color: '#eee' } },
+            x: { grid: { display: false } }
+        }
+    }
+});
+
+// ===== Chart 6-2: Education Per 100k =====
+new Chart(document.getElementById('chartEducationPer100k'), {
+    type: 'bar',
+    data: {
+        labels: ['大学', '高中', '初中', '小学'],
+        datasets: [
+            { label: '2010年', data: [11965, 14788, 45328, 21407], backgroundColor: palette.lightBlue, borderRadius: 4 },
+            { label: '2020年', data: [18216, 14670, 42799, 18888], backgroundColor: palette.accent, borderRadius: 4 }
+        ]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'top' } },
+        scales: {
+            y: { ticks: { callback: v => v.toLocaleString() }, grid: { color: '#eee' } },
+            x: { grid: { display: false } }
+        }
+    }
+});
+
+// ===== Chart 6-3: Education Years =====
+new Chart(document.getElementById('chartEducationYears'), {
+    type: 'bar',
+    data: {
+        labels: ['2010年', '2020年'],
+        datasets: [{
+            label: '平均受教育年限（年）',
+            data: [9.67, 10.34],
+            backgroundColor: [palette.lightBlue, palette.primary],
+            borderRadius: 6,
+            barPercentage: 0.4
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: c => c.parsed.y.toFixed(2) + ' 年' } }
+        },
+        scales: {
+            y: { beginAtZero: false, min: 9, max: 11, grid: { color: '#eee' } },
+            x: { grid: { display: false } }
+        }
+    }
+});
+
+// ===== Chart 7-1: Urban Rural =====
+new Chart(document.getElementById('chartUrbanRural'), {
+    type: 'doughnut',
+    data: {
+        labels: ['城镇人口 30,725,976人 (72.14%)', '乡村人口 11,865,431人 (27.86%)'],
+        datasets: [{
+            data: [30725976, 11865431],
+            backgroundColor: [palette.primary, palette.lightGreen],
+            borderWidth: 0
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        cutout: '60%',
+        plugins: { legend: { position: 'bottom' } }
+    }
+});
+
+// ===== Chart 7-2: Migration =====
+new Chart(document.getElementById('chartMigration'), {
+    type: 'bar',
+    data: {
+        labels: ['市辖区内人户分离', '省外流入', '省内流动'],
+        datasets: [{
+            label: '人口',
+            data: [5676890, 2847308, 7145923],
+            backgroundColor: [palette.lightBlue, palette.lightOrange, palette.teal],
+            borderRadius: 6
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: c => c.parsed.y.toLocaleString() + ' 人' } }
+        },
+        scales: {
+            y: { ticks: { callback: v => (v/10000).toFixed(0) + '万' }, grid: { color: '#eee' } },
+            x: { grid: { display: false } }
+        }
+    }
+});
+</script>
+
+</body>
+</html>
